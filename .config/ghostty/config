@@ -31,7 +31,7 @@ term = xterm-ghostty
 adjust-underline-position = 6
 adjust-underline-thickness = 20%
 
-theme = catppuccin-mocha
+theme = Catppuccin Mocha
 background-opacity = 0.95
 
 config-file = ?config-macos

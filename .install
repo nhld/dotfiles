@@ -28,10 +28,21 @@ verify_homebrew_installation() {
     echo "✅ Homebrew verified: $(brew --version | head -n1)"
 }
 
+load_homebrew() {
+    local brew
+    for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+        if [ -x "$brew" ]; then
+            eval "$("$brew" shellenv)"
+            return
+        fi
+    done
+}
+
 # Run validation
 validate_macos
 
-if test ! "$(which brew)"; then
+load_homebrew
+if ! command -v brew >/dev/null 2>&1; then
   echo "📦 Installing Homebrew..."
   
   # More secure installation with verification
@@ -48,10 +59,7 @@ if test ! "$(which brew)"; then
   /bin/bash "$HOMEBREW_INSTALLER"
   rm -f "$HOMEBREW_INSTALLER"
 
-  ZPROFILE="$HOME/dotfiles/zsh/.zprofile"
-  [ ! -f "$ZPROFILE" ] && echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >>"$ZPROFILE"
-
-  eval "$(/opt/homebrew/bin/brew shellenv)"
+  load_homebrew
   
   # Verify installation
   verify_homebrew_installation
@@ -71,7 +79,8 @@ if ! brew upgrade; then
 fi
 echo "✅ Homebrew update completed"
 
-BREWFILE="$HOME/dotfiles/.brewfile"
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+BREWFILE="$DOTFILES/.brewfile"
 
 if [ -f "$BREWFILE" ]; then
   echo "📋 Installing formulae and casks from $BREWFILE..."

@@ -1,3 +1,12 @@
 .DS_Store
 ._*
 .Trashes
+
+# Machine-local files that land here because the config folders are symlinked
+.config/git/config.local
+.config/git/credentials
+.config/zsh/.zshrc.local
+.config/zsh/.zsh_history*
+.config/zsh/.zcompdump*
+.config/zsh/.zsh_sessions/
+.config/fish/fish_variables*

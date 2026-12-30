@@ -68,7 +68,7 @@ fi
 ########## General ##########
 
 # Disable sound on boot
-sudo nvram SystemAudioVolume=" "
+sudo nvram SystemAudioVolume=" " || echo "⚠️  Could not disable the startup sound, skipping"
 
 # Always show scroll bar
 defaults write NSGlobalDomain AppleShowScrollBars -string "Always"
@@ -77,7 +77,7 @@ defaults write NSGlobalDomain AppleShowScrollBars -string "Always"
 
 # Disable Apple's press and hold for VSCodium and VSCode only
 # defaults write com.visualstudio.code.oss ApplePressAndHoldEnabled -bool false
-defaults write -app VSCodium ApplePressAndHoldEnabled -bool false
+defaults write -app VSCodium ApplePressAndHoldEnabled -bool false || echo "⚠️  VSCodium not installed, skipping"
 defaults write com.microsoft.VSCode ApplePressAndHoldEnabled -bool false
 
 # Disable automatic capitalization
@@ -178,7 +178,7 @@ defaults write com.apple.TextEdit PlainTextEncodingForWrite -int 4
 for app in "Activity Monitor" \
   "Dock" \
   "Finder"; do
-  killall "${app}" &>/dev/null
+  killall "${app}" &>/dev/null || true
 done
 
 echo "Done. Some changes require a restart to take effect."

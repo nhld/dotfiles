@@ -1,125 +1,75 @@
 #!/bin/bash
 
-# Dotfiles Master Installation Script
-# Exit on error, undefined variables, and pipe failures
+# Set up a Mac from this repo. Safe to rerun.
 set -euo pipefail
 
-# Enable logging
-LOG_FILE="$HOME/dotfiles-setup.log"
-exec > >(tee -a "$LOG_FILE")
-exec 2>&1
+usage() {
+    echo "Usage: $0 [all|homebrew|symlinks|lsps|macos] [--dry-run]"
+}
 
-echo "=================================="
-echo "🚀 Dotfiles Setup Started: $(date)"
-echo "Log file: $LOG_FILE"
-echo "=================================="
-
-# Parse flags and component argument
 DRY_RUN=false
 COMPONENT="all"
 
 for arg in "$@"; do
     case "$arg" in
-        --dry-run)
-            DRY_RUN=true
-            ;;
-        all|macos|homebrew|install|symlinks|links)
-            COMPONENT="$arg"
-            ;;
-        -h|--help)
-            echo "Usage: $0 [all|macos|homebrew|symlinks] [--dry-run]"
-            exit 0
-            ;;
-        *)
-            echo "❌ Error: Unknown argument '$arg'"
-            echo "Usage: $0 [all|macos|homebrew|symlinks] [--dry-run]"
-            exit 1
-            ;;
+        --dry-run) DRY_RUN=true ;;
+        all|homebrew|symlinks|lsps|macos) COMPONENT="$arg" ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "❌ Error: Unknown argument '$arg'"; usage; exit 1 ;;
     esac
 done
 
-if [ "$DRY_RUN" = true ]; then
-    echo "🔍 Running in dry-run mode"
+if [ "$(uname -s)" != "Darwin" ]; then
+    echo "❌ Error: This setup is designed for macOS"
+    exit 1
 fi
 
-# Validation function
-validate_environment() {
-    echo "🔍 Validating environment..."
-    
-    if [ "$(uname -s)" != "Darwin" ]; then
-        echo "❌ Error: This setup is designed for macOS"
-        exit 1
-    fi
-    
-    if [ -z "${HOME:-}" ]; then
-        echo "❌ Error: HOME environment variable not set"
-        exit 1
-    fi
-    
-    echo "✅ Environment validation passed"
-}
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+XDG_CONFIG_HOME="$HOME/.config" # .zshenv hardcodes this location
+export DOTFILES XDG_CONFIG_HOME
+cd "$DOTFILES"
 
-# Component functions
-run_macos_setup() {
-    echo "🖥️  Setting macOS defaults..."
-    if [ -f "./.macos" ]; then
-        if [ "$DRY_RUN" = true ]; then
-            echo "🔍 Would run: ./.macos"
-        else
-            ./.macos
-        fi
+FAILED=""
+
+# A failing step is reported at the end and does not stop the others.
+run_step() {
+    local script="$1"
+    echo "=== $script ==="
+    if [ "$DRY_RUN" = true ] && [ "$script" != ".symlinks" ]; then
+        echo "🔍 Would run: $script"
+    elif [ "$DRY_RUN" = true ]; then
+        "./$script" --dry-run || FAILED="$FAILED $script"
     else
-        echo "⚠️  Warning: .macos file not found, skipping"
+        "./$script" || FAILED="$FAILED $script"
     fi
 }
 
-run_homebrew_install() {
-    echo "🍺 Installing Homebrew and packages..."
-    if [ -f "./.install" ]; then
-        if [ "$DRY_RUN" = true ]; then
-            echo "🔍 Would run: ./.install"
-        else
-            ./.install
+load_homebrew() {
+    local brew
+    for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+        if [ -x "$brew" ]; then
+            eval "$("$brew" shellenv)"
+            return
         fi
-    else
-        echo "⚠️  Warning: .install file not found, skipping"
-    fi
+    done
 }
-
-run_symlink_creation() {
-    echo "🔗 Creating configuration symlinks..."
-
-    if [ -f "./.symlinks" ]; then
-        if [ "$DRY_RUN" = true ]; then
-            ./.symlinks --dry-run
-        else
-            ./.symlinks
-        fi
-    else
-        echo "⚠️  Warning: .symlinks file not found, skipping"
-    fi
-}
-
-# Main execution
-validate_environment
 
 case "$COMPONENT" in
-    "macos")
-        run_macos_setup
-        ;;
-    "homebrew"|"install")
-        run_homebrew_install
-        ;;
-    "symlinks"|"links")
-        run_symlink_creation
-        ;;
-    "all")
-        run_macos_setup
-        run_homebrew_install
-        run_symlink_creation
+    homebrew) run_step .install ;;
+    symlinks) run_step .symlinks ;;
+    lsps) load_homebrew; run_step .install_lsps ;;
+    macos) run_step .macos ;;
+    all)
+        run_step .install
+        load_homebrew
+        run_step .symlinks
+        run_step .install_lsps
+        run_step .macos
         ;;
 esac
 
-echo "=================================="
-echo "✅ Dotfiles Setup Completed: $(date)"
-echo "=================================="
+if [ -n "$FAILED" ]; then
+    echo "⚠️  Finished with failures in:$FAILED"
+    exit 1
+fi
+echo "✅ Done. Open a new terminal to load the new config."

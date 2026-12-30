@@ -101,13 +101,14 @@ done
 echo -e "\n🔗 Symlink Validation"
 echo "====================="
 
-if [ -d "$XDG_CONFIG_HOME" ]; then
-    pass "Config directory exists: $XDG_CONFIG_HOME"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+if [ -d "$CONFIG_HOME" ]; then
+    pass "Config directory exists: $CONFIG_HOME"
     
     # Check some key symlinks
     key_configs=("nvim" "zsh" "git")
     for config in "${key_configs[@]}"; do
-        config_path="$XDG_CONFIG_HOME/$config"
+        config_path="$CONFIG_HOME/$config"
         if [ -L "$config_path" ]; then
             if [ -e "$config_path" ]; then
                 pass "$config symlink is valid"
@@ -119,7 +120,7 @@ if [ -d "$XDG_CONFIG_HOME" ]; then
         fi
     done
 else
-    fail "Config directory does not exist: $XDG_CONFIG_HOME"
+    fail "Config directory does not exist: $CONFIG_HOME"
 fi
 
 # Check Neovim configuration
@@ -127,7 +128,7 @@ echo -e "\n⚡ Neovim Configuration"
 echo "======================="
 
 if command -v nvim >/dev/null 2>&1; then
-    if [ -f "$XDG_CONFIG_HOME/nvim/init.lua" ]; then
+    if [ -f "$CONFIG_HOME/nvim/init.lua" ]; then
         pass "Neovim init.lua exists"
         
         # Test Neovim configuration syntax
